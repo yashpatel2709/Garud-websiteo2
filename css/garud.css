@@ -458,12 +458,13 @@ body.no3d .herowrap{padding-top:24px}
 .hwp{cursor:pointer;outline:none}
 .hwp{transform:translateY(var(--y1));transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .3s}
 #hw-svg.assembled .hwp{transform:translateY(var(--y0))}
-#hw-svg.assembled .lbl{opacity:0}
-#hw-svg.still .hwp{transition:none}
+#hw-svg.assembled .lbl{opacity:0;pointer-events:none}   /* hidden labels must not catch clicks meant for the parts */
+#hw-svg.still .hwp,#hw-svg.still .lbl{transition:none}
 .hwp .lbl{transition:opacity .3s}
 .hwp text{fill:var(--mute)}
 .hwp:hover text,.hwp:focus-visible text,.hwp.on text{fill:var(--ink)}
-.hwp.on .shape,.hwp:focus-visible .shape{stroke-width:3.5;filter:drop-shadow(0 0 6px #3ccf9a88)}
+.hwp.on .shape,.hwp:focus-visible .shape{filter:drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px var(--c))}
+.hwp .lbl text{font-size:15px}
 .hwp.dim{opacity:.18}
 .hwinfo{display:grid;gap:8px;align-content:start}
 .hwinfo h3{font-size:20px}
@@ -560,3 +561,16 @@ body.demo-on{overflow:hidden}
 .dtop img,.pbar img{border-radius:6px}
 .gcard svg{background:linear-gradient(180deg,#0f2a23 0%,#0d1f1a 72%,#132a23 72%,#0f211b 100%)}
 .gcard svg .kp{opacity:.9}
+#hw-all{transform-origin:360px 395px;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+#hw-svg.assembled #hw-all{transform:scale(1.45)}
+#hw-svg.still #hw-all{transition:none}
+/* touch screens: bigger targets in the hardware explorer */
+@media(pointer:coarse){.hwlegend button,.hwlist button{min-height:44px;padding:0 12px}}
+/* reduced motion: no transitions or keyframe animations anywhere (the 3D scenes draw one still frame) */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important;animation-iteration-count:1!important}}
+/* final polish */
+.herotop{min-height:min(78vh,680px)}
+body.present #hw-svg{max-height:calc(100vh - 330px)}
+@media(max-width:600px){#hw-svg .lbl{display:none}}   /* too small to read on a phone: the component list below names every part */
+.tele summary span{flex-wrap:wrap;row-gap:2px}
+.tele summary span i{margin-left:auto}

@@ -32,33 +32,104 @@
     { id: 'compass', name: 'Compass / heading', st: 'sim', doc: 'A pretend compass in the software-in-the-loop run; the heading is corrected from the straight edge of the start strip, because one degree of error moves a far mine about 0.7 m.', src: 'garud_auto/sil_auto.py, live_map.py', not: 'No real compass reading has been used.' },
   ];
 
-  // ---------- drawing (viewBox 0 0 720 600); each part has an assembled and an exploded offset
-  const cx = 360, iso = (w, h, x = cx, y = 0) => `${x - w / 2},${y} ${x},${y - h / 2} ${x + w / 2},${y} ${x},${y + h / 2}`;
-  const tips = [[-150, -8], [150, 8], [-60, 48], [60, -48]];   // arm tips (iso)
-  const shape = {
-    props: () => tips.map(([dx, dy]) => `<ellipse cx="${cx + dx}" cy="${dy}" rx="64" ry="18"/><line x1="${cx + dx - 52}" y1="${dy - 4}" x2="${cx + dx + 52}" y2="${dy + 4}"/>`).join(''),
-    motors: () => tips.map(([dx, dy]) => `<path d="M${cx + dx - 13} ${dy} v-16 a13 5 0 0 1 26 0 v16 a13 5 0 0 1 -26 0 z"/><ellipse cx="${cx + dx}" cy="${dy - 16}" rx="13" ry="5"/>`).join(''),
-    frame: () => `<polygon points="${cx - 160},-8 ${cx - 150},-16 ${cx + 160},8 ${cx + 150},16"/><polygon points="${cx - 66},52 ${cx - 56},44 ${cx + 66},-52 ${cx + 56},-44"/><polygon points="${iso(110, 60)}"/>`,
-    kill: () => `<rect x="${cx + 70}" y="-20" width="26" height="18" rx="4"/><circle cx="${cx + 83}" cy="-25" r="7"/>`,
-    fc: () => `<polygon points="${iso(70, 40)}"/><polygon points="${iso(26, 14, cx, -2)}"/>`,
-    link: () => `<path d="M${cx + 40} 0 C ${cx + 120} 0, ${cx + 120} 60, ${cx + 50} 60" fill="none"/>`,
-    pi: () => `<polygon points="${iso(130, 70)}"/><polygon points="${iso(34, 18, cx - 10, -2)}"/><polygon points="${iso(22, 12, cx + 30, 8)}"/>`,
-    cam: () => `<polygon points="${iso(44, 26, cx + 90)}"/><ellipse cx="${cx + 90}" cy="10" rx="9" ry="6"/>`,
-    batt: () => `<polygon points="${iso(170, 70)}"/><path d="M${cx - 85} 0 v22 L${cx} 57 L${cx + 85} 22 v-22"/>`,
-    range: () => `<rect x="${cx - 120}" y="-10" width="34" height="20" rx="4"/><circle cx="${cx - 103}" cy="0" r="5"/>`,
-    obst: () => `<rect x="${cx + 120}" y="-12" width="40" height="22" rx="5"/><circle cx="${cx + 132}" cy="-1" r="5"/><circle cx="${cx + 148}" cy="-1" r="5"/>`,
-    compass: () => `<line x1="${cx - 40}" y1="0" x2="${cx - 40}" y2="-34"/><circle cx="${cx - 40}" cy="-40" r="9"/>`,
+  // ---------- drawing: an isometric quadcopter (viewBox 0 0 720 780), built from boxes, cylinders and
+  // blades in drone coordinates (x = nose, y = left, z = up; arbitrary units, not to scale).
+  // Each part is drawn where it sits on the assembled drone; exploding moves it up or down by DY.
+  const OX = 360, OY = 420, C30 = 0.866;
+  const iso = (x, y, z) => [OX + (x - y) * C30, OY + (x + y) * 0.5 - z];
+  const pts = a => a.map(p => iso(...p).map(v => v.toFixed(1)).join(',')).join(' ');
+  const shade = (hex, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f))).toString(16).padStart(2, '0')).join('');
+  const EDGE = 'stroke="#050b09" stroke-width=".7" stroke-linejoin="round"';
+  const poly = (a, fill, extra = '') => `<polygon points="${pts(a)}" fill="${fill}" ${EDGE} ${extra}/>`;
+  // box from (x0, y0, z0) to (x1, y1, z1): the top, the nose-side (+x) and left-side (+y) faces show
+  function box(x0, y0, z0, x1, y1, z1, col) {
+    return { d: x1 + y1 + z0 * 0.01, s: poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], shade(col, 0.78))
+      + poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], shade(col, 0.6))
+      + poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col) };
+  }
+  const band = (x0, y0, z0, x1, y1, z1, col) => ({ d: x1 + y1 + z0 * 0.01 + 0.5, s: poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], shade(col, 0.78))
+    + poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], shade(col, 0.6)) });   // a wrap: side faces only
+  const ring = (c, axis, r, n = 28) => Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, u = r * Math.cos(a), v = r * Math.sin(a);
+    return axis === 'z' ? [c[0] + u, c[1] + v, c[2]] : axis === 'x' ? [c[0], c[1] + u, c[2] + v] : [c[0] + u, c[1], c[2] + v]; });
+  function hull(P) {   // convex hull of screen points (monotone chain)
+    P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (const p of P.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
+  const spoly = (a, fill, extra = '') => `<polygon points="${a.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="${fill}" ${EDGE} ${extra}/>`;
+  // cylinder: base centre c, axis 'x' | 'y' | 'z', radius r, length h; the end cap facing the viewer is drawn
+  function cyl(c, axis, r, h, col, cap) {
+    const e = axis === 'z' ? [c[0], c[1], c[2] + h] : axis === 'x' ? [c[0] + h, c[1], c[2]] : [c[0], c[1] + h, c[2]];
+    const A = ring(c, axis, r), B = ring(e, axis, r);
+    return { d: e[0] + e[1] + r, s: spoly(hull(A.concat(B).map(p => iso(...p))), shade(col, 0.7)) + poly(B, cap || col) };
+  }
+  const disc = (c, r, fill, extra = '') => `<polygon points="${pts(ring(c, 'z', r, 36))}" fill="${fill}" ${extra}/>`;
+  // a two-blade propeller lying flat at height z, turned by angle a
+  function prop(c, R, a, col) {
+    const half = s => { const out = [];
+      for (let k = 0; k <= 12; k++) { const t = 0.1 + 0.9 * k / 12, w = 2 + 9 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.7); out.push([t * R, w / 2]); }
+      for (let k = 12; k >= 0; k--) { const t = 0.1 + 0.9 * k / 12, w = 2 + 9 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 0.7); out.push([t * R, -w / 2 - 1.5]); }
+      return out.map(([u, v]) => { const b = a + s; return [c[0] + u * Math.cos(b) - v * Math.sin(b), c[1] + u * Math.sin(b) + v * Math.cos(b), c[2]]; }); };
+    return { d: c[0] + c[1] + 400, s: disc(c, R, 'rgba(230,245,200,.06)', 'stroke="rgba(230,245,200,.18)" stroke-width=".8" stroke-dasharray="3 4" pointer-events="none"')
+      + poly(half(0), col) + poly(half(Math.PI), col) + cyl([c[0], c[1], c[2] - 2], 'z', 5, 5, '#9aa3ab').s };
+  }
+  const A = 150, TIPS = [[-A, 0], [0, -A], [0, A], [A, 0]];   // back, right, left, nose (drawn back to front)
+  const CARBON = '#262d31', PCB = '#2e7d4f', METAL = '#c9d1d6', DARK = '#1b2024';
+  const BUILD = {
+    frame: () => [box(-150, -8, 0, -20, 8, 6, CARBON), box(-8, -150, 0, 8, -20, 6, CARBON), box(-46, -46, -3, 46, 46, 0, shade(CARBON, 0.9)),
+      ...[[-40, -40], [40, -40], [-40, 40], [40, 40]].map(([x, y]) => cyl([x, y, 0], 'z', 2.5, 7, METAL)),
+      box(20, -8, 0, 150, 8, 6, CARBON), box(-8, 20, 0, 8, 150, 6, CARBON), box(-46, -46, 7, 46, 46, 10, CARBON),
+      ...TIPS.map(([x, y]) => cyl([x, y, 6], 'z', 17, 3, shade(CARBON, 1.15)))],
+    motors: () => TIPS.flatMap(([x, y]) => { const m = cyl([x, y, 9], 'z', 15, 18, '#3b4248', '#59626a'); m.s += cyl([x, y, 27], 'z', 3, 4, METAL).s;
+      m.s += `<polygon points="${pts(ring([x, y, 27], 'z', 9, 20))}" fill="none" stroke="#8b949b" stroke-width="1"/>`; return [m]; }),
+    props: () => TIPS.map(([x, y], i) => prop([x, y, 33], 72, [0.5, 2.1, 1.2, 2.7][i], '#1e2428')),
+    fc: () => [...[[-15, -15], [15, -15], [-15, 15], [15, 15]].map(([x, y]) => cyl([x, y, 10], 'z', 2.2, 6, METAL)),
+      box(-19, -19, 16, 19, 19, 18, '#17171d'), box(-7, -7, 18, 7, 7, 20, '#0c0c10'),
+      ...[[-15, -15], [15, -15], [-15, 15], [15, 15]].map(([x, y]) => cyl([x, y, 18], 'z', 1.6, 0.8, '#c9a227')), box(12, -4, 18, 17, 4, 21, '#c9d1d6')],
+    pi: () => [...[[-40, -24], [32, -24], [-40, 24], [32, 24]].map(([x, y]) => cyl([x, y, 21], 'z', 2.2, 9, METAL)),
+      box(-46, -29, 30, 38, 29, 33, PCB), box(-14, -12, 33, 4, 6, 35, '#b9c2c8'), box(-42, -27, 33, -6, -22, 38, '#111'),
+      box(18, -26, 33, 38, -4, 44, '#d5dbe0'), box(18, 2, 33, 38, 14, 43, '#d5dbe0'), box(18, 16, 33, 38, 27, 43, '#d5dbe0'),
+      cyl([-22, 14, 33], 'z', 9, 4, '#2a2f33', '#3a4147')],
+    cam: () => [box(48, -12, -22, 51, 12, 2, PCB), cyl([51, 0, -10], 'x', 6, 6, '#121214', '#0b0b0d'), cyl([57, 0, -10], 'x', 3.4, 1.5, '#1f3f66', '#3a6ea5'),
+      { d: 999, s: `<path d="M${iso(49, -10, 2).join(' ')} Q ${iso(44, -6, 6).join(' ')} ${iso(40, -4, 9).join(' ')}" fill="none" stroke="#d9a400" stroke-width="3" stroke-linecap="round"/>` }],
+    batt: () => [box(-58, -26, -40, 58, 26, -5, '#2c343a'), band(-58, -26, -32, 58.3, 26.3, -24, '#2c7a64'), box(-6, -27, -40.5, 6, 27, -4.5, '#e6f5c8'),
+      { d: 999, s: `<path d="M${iso(58, -6, -12).join(' ')} C ${iso(80, -8, -12).join(' ')} ${iso(86, -2, 2).join(' ')} ${iso(70, 4, 6).join(' ')}" fill="none" stroke="#c62828" stroke-width="3"/>`
+        + `<path d="M${iso(58, 6, -12).join(' ')} C ${iso(78, 8, -14).join(' ')} ${iso(84, 10, 0).join(' ')} ${iso(70, 12, 6).join(' ')}" fill="none" stroke="#111" stroke-width="3"/>` }],
+    range: () => [box(26, 28, -16, 46, 44, -5, DARK), cyl([46, 36, -11], 'x', 3.5, 1.5, '#1f3f66', '#3a6ea5')],
+    obst: () => [box(36, -16, 10, 46, 16, 22, DARK), cyl([46, -8, 16], 'x', 4.5, 2, '#8b949b', '#0c0c10'), cyl([46, 8, 16], 'x', 4.5, 2, '#8b949b', '#0c0c10')],
+    kill: () => [box(-44, 18, 10, -28, 34, 18, '#f2c12e'), cyl([-36, 26, 18], 'z', 6, 6, '#b71c1c', '#e53935')],
+    compass: () => [cyl([-32, -32, 10], 'z', 2, 46, '#2b3236'), cyl([-32, -32, 56], 'z', 17, 6, '#2d3338', '#3a4248'),
+      { d: 999, s: `<polygon points="${pts([[-20, -32, 62], [-36, -38, 62], [-33, -32, 62], [-36, -26, 62]])}" fill="#e6f5c8"/>` }],
+    link: () => [{ d: 0, s: `<path d="M${iso(19, 10, 17).join(' ')} C ${iso(60, 40, 18).join(' ')} ${iso(60, 40, 34).join(' ')} ${iso(30, 20, 32).join(' ')}" fill="none" stroke="#b69cf2" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round"/>`
+      + `<g stroke="#ff6f59" stroke-width="2.5" stroke-linecap="round"><line x1="${iso(58, 38, 26)[0] - 6}" y1="${iso(58, 38, 26)[1] - 6}" x2="${iso(58, 38, 26)[0] + 6}" y2="${iso(58, 38, 26)[1] + 6}"/><line x1="${iso(58, 38, 26)[0] + 6}" y1="${iso(58, 38, 26)[1] - 6}" x2="${iso(58, 38, 26)[0] - 6}" y2="${iso(58, 38, 26)[1] + 6}"/></g>` }],
   };
-  // [assembled y, exploded y]
-  const POS = { props: [205, 70], motors: [214, 135], frame: [230, 200], kill: [226, 168], fc: [222, 262], link: [240, 262], pi: [244, 330], cam: [262, 400], batt: [270, 470], range: [296, 560], obst: [256, 520], compass: [212, 30] };
-  const LABEL_SIDE = { props: 'l', motors: 'r', frame: 'l', kill: 'r', fc: 'l', link: 'r', pi: 'r', cam: 'r', batt: 'l', range: 'l', obst: 'r', compass: 'r' };
-  svg.innerHTML = `<title>Exploded concept drawing of the proposed GARUD drone. Not to scale.</title>` + PARTS.map(p => {
-    const s = ST[p.st];
-    return `<g class="hwp" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}: ${esc(s.label)}" style="--y0:${POS[p.id][0]}px;--y1:${POS[p.id][1]}px">
-      <g class="shape" stroke="${s.col}" stroke-dasharray="${s.dash}" fill="${s.col}1f" stroke-width="2" stroke-linejoin="round">${shape[p.id]()}</g>
-      <g class="lbl ${LABEL_SIDE[p.id]}"><line x1="${LABEL_SIDE[p.id] === 'l' ? 40 : 680}" y1="0" x2="${LABEL_SIDE[p.id] === 'l' ? 150 : 570}" y2="0" stroke="${s.col}" stroke-opacity=".5"/>
-      <text x="${LABEL_SIDE[p.id] === 'l' ? 40 : 680}" y="-6" text-anchor="${LABEL_SIDE[p.id] === 'l' ? 'start' : 'end'}">${esc(p.name)}</text></g></g>`;
-  }).join('');
+  // exploded offset (px, up is negative), the point the label points at, and the label side
+  const LAY = { props: [-255, [A, 0, 33], 'r'], compass: [-255, [-32, -32, 62], 'l'], motors: [-170, [0, A, 27], 'l'], kill: [-150, [-36, 26, 24], 'l'],
+    pi: [-95, [38, -10, 44], 'r'], link: [-50, [58, 38, 26], 'r'], fc: [-40, [-19, 0, 18], 'l'], frame: [0, [-150, 0, 6], 'l'], obst: [20, [46, 0, 22], 'r'],
+    cam: [95, [57, 0, -10], 'r'], batt: [160, [-58, 0, -5], 'l'], range: [235, [46, 36, -11], 'r'] };
+  const ORDER = ['batt', 'range', 'cam', 'frame', 'obst', 'fc', 'link', 'pi', 'kill', 'compass', 'motors', 'props'];
+  // labels: placed beside the exploded drawing, nudged apart so none overlap
+  const lab = {};
+  for (const side of ['l', 'r']) {
+    let last = -1e9;
+    Object.keys(LAY).filter(k => LAY[k][2] === side).map(k => ({ k, y: iso(...LAY[k][1])[1] + LAY[k][0] })).sort((a, b) => a.y - b.y)
+      .forEach(o => { o.y = Math.max(o.y, last + 30); last = o.y; lab[o.k] = o.y; });
+  }
+  svg.setAttribute('viewBox', '0 0 720 780');
+  svg.innerHTML = `<title>Exploded concept drawing of the proposed GARUD drone. Not to scale.</title>`
+    + `<ellipse cx="${OX}" cy="${OY + 150}" rx="230" ry="60" fill="url(#hwshadow)"/><defs><radialGradient id="hwshadow"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`
+    + '<g id="hw-all">' + ORDER.map(id => {
+      const p = PARTS.find(x => x.id === id), s = ST[p.st], [dy, anchor, side] = LAY[id], [ax, ay] = iso(...anchor);
+      const body = BUILD[id]().sort((a, b) => a.d - b.d).map(o => o.s).join('');
+      const tx = side === 'l' ? 24 : 696, ly = lab[id] - dy, lx2 = side === 'l' ? 190 : 530;
+      return `<g class="hwp" data-id="${id}" tabindex="0" role="button" aria-label="${esc(p.name)}: ${esc(s.label)}" style="--y0:0px;--y1:${dy}px;--c:${s.col}">
+        <g class="shape">${body}</g>
+        <g class="lbl"><polyline points="${tx},${ly + 6} ${lx2},${ly + 6} ${ax.toFixed(1)},${ay.toFixed(1)}" fill="none" stroke="${s.col}" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="${s.dash}"/>
+        <circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3" fill="${s.col}"/>
+        <text x="${tx}" y="${ly}" text-anchor="${side === 'l' ? 'start' : 'end'}">${esc(p.name)}</text></g></g>`;
+    }).join('') + '</g>';
   $('#hw-legend').innerHTML = Object.entries(ST).map(([k, s]) => `<li><button type="button" data-st="${k}" aria-pressed="false"><i style="border-color:${s.col};border-style:${s.dash ? 'dashed' : 'solid'}"></i>${esc(s.label)} <b>${PARTS.filter(p => p.st === k).length}</b></button></li>`).join('');
   $('#hw-list').innerHTML = PARTS.map(p => `<li><button type="button" data-id="${p.id}" aria-pressed="false"><i style="background:${ST[p.st].col}"></i>${esc(p.name)}</button></li>`).join('');
 

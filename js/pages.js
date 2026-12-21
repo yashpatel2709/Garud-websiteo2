@@ -11,9 +11,9 @@ const tag = (cat, text) => `<span class="tag ${cat}">${esc(text || DATA.categori
 /* ------------------------------------------------------------ overview */
 const run10 = DATA.pi.runs[0];
 $('#strip').innerHTML = [
-  [`${run10.fps} FPS`, `person tracking for ${run10.minutes} min on a Raspberry Pi 5`, 'hw', 'Hardware'],
-  [`${run10.tempC.toFixed(1)} °C`, 'peak temperature in that run, no throttling', 'hw', 'Hardware'],
-  [`${DATA.tests.modules.reduce((s, m) => s + m.n, 0)}`, `automated tests passing (${DATA.tests.date})`, 'sim', 'Software tests'],
+  [`${run10.fps} FPS`, `person tracking for ${run10.minutes} min on a Raspberry Pi 5`, 'hw', 'Live bench measurement'],
+  [`${run10.tempC.toFixed(1)} °C`, 'peak temperature in that run, no throttling', 'hw', 'Live bench measurement'],
+  [`${DATA.tests.modules.reduce((s, m) => s + m.n, 0)}`, `automated tests passing (${DATA.tests.date})`, 'sim', 'Simulation · tests'],
   [`${DATA.synthetic.found} / ${DATA.synthetic.truth}`, `virtual mock mines mapped from drawn video, largest error ${DATA.synthetic.maxErrM} m`, 'syn', 'Synthetic input'],
 ].map(([b, s, c, t]) => `<li>${tag(c, t)}<b>${esc(b)}</b><span>${esc(s)}</span></li>`).join('');
 

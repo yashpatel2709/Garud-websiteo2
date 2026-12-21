@@ -136,6 +136,22 @@ R.ev={cats:Object.keys(GARUD_DATA.categories),nav:document.querySelectorAll('#ca
  matrix:GARUD_DATA.matrix.every(r=>GARUD_DATA.categories[r.cat]),simItems:document.querySelectorAll('#sim-items .item').length,planItems:document.querySelectorAll('#plan-items .item').length};
 // 5. view modes
 M.setMode('both');R.view=M.view;M.setMode('2d');
+// 6. controls: nav links, button names, replay / scrub, presentation buttons, demo buttons
+R.nav=[...document.querySelectorAll('.links a, #story a, .evnav a, .ctas a')].map(a=>a.getAttribute('href')).filter(h=>!h.startsWith('#')||!document.querySelector(h));
+R.unnamed=[...document.querySelectorAll('button,a[href],select,input,[role=button],[role=tab]')].filter(e=>!(e.getAttribute('aria-label')||e.textContent.trim()||e.title||e.closest('label')||(e.id&&document.querySelector('label[for="'+e.id+'"]'))||e.getAttribute('aria-labelledby'))).map(e=>e.id||e.className).slice(0,5);
+M.newRun(4,'full');for(let i=0;i<900;i++)M.step(1/30);$('#replay').click();R.replayBtn={n:M.S.n,running:M.running,maxN:M.rec.maxN};
+const sc=$('#scrub');sc.value='450';sc.dispatchEvent(new Event('change'));R.scrub={n:M.S.n,mode:$('#scrub-mode').textContent};
+sc.value=String(M.rec.maxN);sc.dispatchEvent(new Event('change'));R.scrub.live=$('#scrub-mode').textContent;
+{const b=document.querySelector('#log .tl');if(b){const want=+b.dataset.n;b.click();R.logJump=M.S.n===want;}}
+M.running=false;
+const GP=GarudPresent,cl=id=>$('#'+id).click();GP.start();R.pres=[GP.cur];cl('p-next');R.pres.push(GP.cur);cl('p-next');R.pres.push(GP.cur);cl('p-prev');R.pres.push(GP.cur);
+cl('p-auto');R.presAuto=$('#p-auto').getAttribute('aria-pressed');cl('p-auto');R.presAuto+='>'+$('#p-auto').getAttribute('aria-pressed');
+cl('p-replay');R.pres.push(GP.cur);cl('p-prev');R.pres.push(GP.cur);R.credit=[!$('#p-credit').hidden];cl('p-next');R.credit.push(!$('#p-credit').hidden);
+cl('p-exit');R.presExit=!document.body.classList.contains('present');
+const D2=GarudDemo;$('#demo-open').click();D2.pause();const t0=D2.tau;$('#demo-next').click();const t1=D2.tau;$('#demo-next').click();$('#demo-prev').click();const t2=D2.tau;
+$('#demo-replay').click();const t3=D2.tau,pl=D2.playing;$('#demo-play').click();const pl2=D2.playing;
+document.querySelector('#demo').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+R.demoBtns={t0,t1,t2,t3,pl,pl2,closed:$('#demo').hidden};
 R.hero=$('#hero3d').dataset.state;
 if(window.GarudHero&&GarudHero.ROUTE){const H=GarudHero,ds=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
  let mn=Infinity;for(let i=1;i<H.ROUTE.length;i++)for(const m of H.MINES)mn=Math.min(mn,ds(m,H.ROUTE[i-1],H.ROUTE[i]));R.heroClear=mn;}
@@ -153,6 +169,35 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),M=GarudMission,$=s=>document.qu
 R.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;R.heroReduce=window.GarudHero?GarudHero.reduce:null;R.hero=$('#hero3d').dataset.state;
 document.getElementById('dash').scrollIntoView({behavior:'instant'});await sleep(300);for(let i=0;i<10;i++)M.tick(0.05);
 R.started=M.started;R.t=M.S.t;
+R.trans=['.hwp','.hwp .lbl','#hw-all','.prog i','.story a'].map(s=>{const e=document.querySelector(s);if(!e)return s+':missing';const c=getComputedStyle(e);return parseFloat(c.transitionDuration)+parseFloat(c.animationDuration)===0?'ok':s+':'+c.transitionDuration;});
+"""
+
+HW_JS = r"""
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],HW=GarudHardware,svg=$('#hw-svg');
+svg.classList.add('still');$('#hardware').scrollIntoView({behavior:'instant'});window.scrollBy(0,250);await sleep(200);
+const onId=()=>{const g=$('.hwp.on');return g&&g.dataset.id;},hitAt=(x,y)=>document.elementFromPoint(x,y);
+const centre=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width>0&&r.top>=0&&r.bottom<=innerHeight];};
+// exploded: each label sits on top and selects its own part
+HW.setExploded(true);await sleep(50);R.expl={live:0,select:0,offscreen:0,n:0};
+for(const t of $$('.hwp .lbl text')){const id=t.closest('.hwp').dataset.id,[x,y,ok]=centre(t);R.expl.n++;if(!ok){R.expl.offscreen++;continue;}
+ const e=hitAt(x,y);if(e&&e.closest('.lbl')&&e.closest('.hwp').dataset.id===id){R.expl.live++;e.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(onId()===id)R.expl.select++;}}
+// assembled: hidden labels never catch the pointer; visible parts can be clicked
+HW.setExploded(false);await sleep(600);R.asm={labelHits:0,n:0,opacity:getComputedStyle($('.hwp .lbl')).opacity,pe:getComputedStyle($('.hwp .lbl')).pointerEvents,clickable:[]};
+for(const t of $$('.hwp .lbl text')){R.asm.n++;const r=t.getBoundingClientRect(),pts=[[r.left+2,r.top+r.height/2],[r.left+r.width/2,r.top+r.height/2],[r.right-2,r.top+r.height/2]];
+ for(const [x,y] of pts){const e=hitAt(x,y);if(e&&e.closest('.lbl')){R.asm.labelHits++;break;}}}
+for(const g of $$('.hwp')){const id=g.dataset.id,r=g.querySelector('.shape').getBoundingClientRect();let done=false;
+ for(let i=1;i<12&&!done;i++)for(let j=1;j<12&&!done;j++){const x=r.left+r.width*i/12,y=r.top+r.height*j/12;if(y<0||y>innerHeight)continue;const e=hitAt(x,y);
+  if(e&&e.closest('.shape')&&e.closest('.hwp').dataset.id===id){e.dispatchEvent(new MouseEvent('click',{bubbles:true}));done=onId()===id;}}
+ if(done)R.asm.clickable.push(id);}
+// keyboard and the list: all 12 parts reachable in both modes
+R.kb={};for(const mode of [false,true]){HW.setExploded(mode);let ok=0;const gs=$$('.hwp');
+ for(const g of gs){g.focus();const f=document.activeElement===g;g.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));if(f&&onId()===g.dataset.id)ok++;}
+ let sp=0;for(const g of gs){g.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));if(onId()===g.dataset.id)sp++;}
+ R.kb[mode?'exploded':'assembled']={enter:ok,space:sp,n:gs.length,tab:gs.every(g=>g.tabIndex===0)};}
+let lst=0;for(const b of $$('#hw-list button')){b.click();if(onId()===b.dataset.id&&b.getAttribute('aria-pressed')==='true')lst++;}R.list={ok:lst,n:$$('#hw-list button').length};
+// toggling repeatedly keeps the class, the button text and aria-pressed in step
+const btn=$('#hw-explode');R.toggle=[];for(let i=0;i<7;i++){btn.click();const ex=!svg.classList.contains('assembled');R.toggle.push(ex===(btn.getAttribute('aria-pressed')==='true')&&(btn.textContent===(ex?'Assemble':'Explode'))&&getComputedStyle($('.hwp .lbl')).pointerEvents===(ex?'auto':'none'));}
+R.parts=HW.PARTS.length;
 """
 
 WIDTHS = [360, 390, 768, 1024, 1366, 1440, 1920]
@@ -312,8 +357,35 @@ def main():
     if e:
         check(e["cats"] == ["rec", "hw", "sim", "syn", "plan"] and e["nav"] == 5 and e["targets"] and e["matrix"], f"evidence: five categories {e['cats']}, each with its section")
         check(e["simItems"] >= 4 and e["planItems"] >= 3, f"evidence: {e['simItems']} simulation items, {e['planItems']} planned or unverified items")
+    check(R.get("nav") == [], f"every in-page link has a target {R.get('nav') or ''}")
+    check(R.get("unnamed") == [], f"every button, link and field has a name {R.get('unnamed') or ''}")
+    rb, scb = R.get("replayBtn"), R.get("scrub")
+    if rb: check(rb["n"] == 0 and rb["running"] and rb["maxN"] == 900, f"Replay goes back to the start and plays (step {rb['n']}, recorded {rb['maxN']})")
+    if scb: check(scb["n"] == 450 and scb["mode"] == "Replay" and scb["live"] == "Live", f"timeline scrub: step {scb['n']} shows Replay, the end shows {scb['live']}")
+    if "logJump" in R: check(R["logJump"], "clicking a time in the event log jumps there")
+    pr = R.get("pres")
+    if pr: check(pr == [0, 1, 2, 1, 0, 9] and R.get("presAuto") == "true>false" and R.get("credit") == [True, True] and R.get("presExit"),
+                 f"presentation buttons: slides {pr}, auto {R.get('presAuto')}, credit on first/last {R.get('credit')}, exit {R.get('presExit')}")
+    db = R.get("demoBtns")
+    if db: check(db["t0"] == 0 and db["t1"] == 10 and db["t2"] == 10 and db["t3"] == 0 and db["pl"] and not db["pl2"] and db["closed"],
+                 f"judges' demo buttons: next 0->{db['t1']} s, next+previous {db['t2']} s, replay {db['t3']} s and plays, play pauses, Escape closes")
     if "heroClear" in R: check(R["heroClear"] >= 1.0, f"hero animation route keeps {R['heroClear']:.2f} m from every mock mine (>= 1.0)")
     check(R.get("view") in ("both", "2d"), f"2D + 3D view switch ({R.get('view')}); hero {R.get('hero')}")
+
+    print("-- hardware explorer (1366 x 1400)")
+    R = run_page(browser, HW_JS, "1366,1400")
+    check(not R["errors"] and "exception" not in R, f"no JavaScript errors {R['errors'] or R.get('exception') or ''}")
+    e, a = R.get("expl", {}), R.get("asm", {})
+    if e: check(e["n"] == 12 and e["offscreen"] == 0 and e["live"] == 12 and e["select"] == 12, f"exploded: {e['live']} of {e['n']} labels on top and {e['select']} select their part ({e['offscreen']} off screen)")
+    if a:
+        check(a["labelHits"] == 0 and a["pe"] == "none" and float(a["opacity"]) == 0, f"assembled: hidden labels catch {a['labelHits']} clicks (pointer-events {a['pe']}, opacity {a['opacity']})")
+        check(len(a["clickable"]) == 12, f"assembled: {len(a['clickable'])} of 12 parts can be clicked where they show")
+    for mode, k in (R.get("kb") or {}).items():
+        check(k["n"] == 12 and k["enter"] == 12 and k["space"] == 12 and k["tab"], f"keyboard ({mode}): {k['enter']} of {k['n']} parts by Tab + Enter, {k['space']} by Space")
+    l = R.get("list")
+    if l: check(l["ok"] == l["n"] == 12, f"component list: {l['ok']} of {l['n']} buttons select their part")
+    t = R.get("toggle")
+    if t: check(len(t) == 7 and all(t), f"explode / assemble 7 times: class, button text, aria-pressed and label pointer-events stay in step {t}")
 
     print("-- no WebGL (--disable-3d-apis)")
     R = run_page(browser, NOWEBGL_JS, "1366,900", ("--disable-3d-apis",))
@@ -326,6 +398,7 @@ def main():
     R = run_page(browser, REDUCED_JS, "1366,900", ("--force-prefers-reduced-motion",))
     check(not R["errors"] and "exception" not in R, f"no JavaScript errors {R['errors'] or R.get('exception') or ''}")
     check(R.get("reduce") and not R.get("started") and R.get("t") == 0, "reduced motion: the mission does not start by itself")
+    check(R.get("trans") and all(x == "ok" for x in R["trans"]), f"reduced motion: no transitions or animations {[x for x in R.get('trans', []) if x != 'ok'] or ''}")
     check(R.get("heroReduce") in (True, None), f"reduced motion: hero draws a still frame ({R.get('hero')})")
 
     print("-- phone width (500 x 900 window)")
