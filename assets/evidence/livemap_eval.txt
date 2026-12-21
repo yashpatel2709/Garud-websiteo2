@@ -1,0 +1,10 @@
+GARUD evaluation: 2026-12-21_192930_live_synthetic (map run) [SYNTHETIC CLIP - not camera evidence]
+Labels: C:\Users\yashk\GARUD\garud_auto\clips\arena_synthetic.labels.yaml
+Final map         : 20 mines mapped, 20 true props (match within 0.15 m)
+Props found       : 20 of 20 (100.0%)
+Props missed      : 0
+False mines       : 0
+Position error    : mean 0.081 m, max 0.117 m
+Frames scored     : 570
+False detections  : 2 of 386 detections, in 2 of 570 (0.4%) frames
+Seen per frame    : 3.4% of true props detected in an average frame

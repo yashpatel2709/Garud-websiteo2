@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GARUD mission platform</title>
+<meta name="claude:search" content="Project website for GARUD, an experimental drone software platform for aerial perception, mapping of virtual mock mines, safe route planning and gesture-guided mission simulation. Visitors run a mission-control dashboard with 2D and 3D views, try an A* path lab and a gesture lab, click through an interactive architecture diagram and read a Raspberry Pi evidence centre. Midnight navy engineering dashboard with teal accents, also usable as a full-screen hackathon presentation.">
+<meta name="description" content="GARUD: an experimental robotics software platform for aerial perception, environment mapping, gesture interaction and simulated mission guidance. Runs in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GARUD: aerial perception and mission simulation">
+<meta property="og:description" content="Mission control, path lab, gesture lab and real Raspberry Pi evidence for the GARUD drone software. Everything that flies here is a simulation.">
+<meta property="og:image" content="https://yashpatel2709.github.io/Garud-websiteo2/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/garud.css">
+</head>
+<body>
+<a class="skip" href="#mission">Skip to mission control</a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#overview" aria-label="GARUD, back to the top">
+    <img src="assets/logo.svg" width="30" height="30" alt=""> GARUD
+  </a>
+  <nav class="links" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#mission">Mission control</a>
+    <a href="#lab">Path lab</a>
+    <a href="#gestures">Gesture lab</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#journey">Journey</a>
+    <a href="#team">Team</a>
+  </nav>
+  <button id="present" class="btn sm accent">Present</button>
+</header>
+
+<main>
+<!-- ============================================================ OVERVIEW -->
+<section id="overview" class="sec hero" data-title="Problem and motivation">
+  <div class="wrap">
+    <div class="herogrid blk">
+      <div class="herotext">
+        <h1>GARUD<span>AI-assisted aerial perception and mission simulation</span></h1>
+        <p class="lede">An experimental robotics software platform for computer vision, environment mapping, human gesture interaction and simulated mission guidance. A drone maps virtual mock mines in a 40 × 10 m arena from the air, plans a walking route that stays 1 m from each one, and guides a person across with arm gestures.</p>
+        <div class="ctas">
+          <a class="btn accent lg" href="#mission" id="cta-mission">Launch mission control</a>
+          <a class="btn line lg" href="#evidence">Explore engineering results</a>
+        </div>
+        <p class="note">Everything that flies on this site is a simulation with virtual mock objects. Real measurements are marked as such.</p>
+      </div>
+      <figure class="herofig" id="herofig">
+        <img id="proto-img" alt="The GARUD prototype" hidden>
+        <svg id="concept" viewBox="0 0 560 380" role="img" aria-label="Concept illustration: a drone above a gridded arena, its camera cone covering virtual mock mines, a dashed safe route to the finish">
+          <defs>
+            <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf" stop-opacity=".35"/><stop offset="1" stop-color="#2dd4bf" stop-opacity=".05"/></linearGradient>
+            <pattern id="gr" width="28" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(-38)"><path d="M28 0H0V14" fill="none" stroke="#2a3f5e" stroke-width="1"/></pattern>
+          </defs>
+          <polygon points="70,250 520,250 470,360 10,360" fill="#15233a"/>
+          <polygon points="70,250 520,250 470,360 10,360" fill="url(#gr)"/>
+          <polygon points="70,250 100,250 42,360 10,360" fill="#1d3150"/>
+          <polygon points="490,250 520,250 470,360 438,360" fill="#1d3150"/>
+          <ellipse cx="62" cy="305" rx="17" ry="6" fill="none" stroke="#e8eef7" stroke-width="2"/>
+          <ellipse cx="480" cy="305" rx="17" ry="6" fill="none" stroke="#e8eef7" stroke-width="2"/>
+          <g fill="none" stroke="#f5b544" stroke-width="1.6" stroke-dasharray="5 4">
+            <ellipse cx="170" cy="280" rx="38" ry="12"/><ellipse cx="250" cy="330" rx="44" ry="14"/><ellipse cx="300" cy="268" rx="36" ry="11"/><ellipse cx="380" cy="318" rx="42" ry="13"/>
+          </g>
+          <g><ellipse cx="170" cy="280" rx="9" ry="4" fill="#e0393b"/><ellipse cx="250" cy="330" rx="10" ry="4.5" fill="#f0bd2a"/><ellipse cx="300" cy="268" rx="8" ry="3.5" fill="#2e68dc"/><ellipse cx="380" cy="318" rx="10" ry="4.5" fill="#8b46b6"/></g>
+          <path d="M62 305 C120 300 150 304 205 306 S 280 296 330 292 S 420 304 480 305" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-dasharray="9 6"/>
+          <polygon points="232,118 150,300 330,300" fill="url(#cone)"/>
+          <ellipse cx="240" cy="300" rx="90" ry="20" fill="none" stroke="#99f6e4" stroke-opacity=".6" stroke-dasharray="6 4"/>
+          <ellipse cx="258" cy="308" rx="34" ry="7" fill="#000" opacity=".35"/>
+          <g transform="translate(232 110)">
+            <g stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"><line x1="-46" y1="-10" x2="46" y2="10"/><line x1="-46" y1="10" x2="46" y2="-10"/></g>
+            <g fill="#e8eef7" fill-opacity=".22" stroke="#e8eef7" stroke-opacity=".8"><ellipse cx="-48" cy="-11" rx="24" ry="6"/><ellipse cx="48" cy="11" rx="24" ry="6"/><ellipse cx="-48" cy="11" rx="24" ry="6"/><ellipse cx="48" cy="-11" rx="24" ry="6"/></g>
+            <rect x="-17" y="-8" width="34" height="16" rx="4" fill="#d7e0ec"/>
+            <rect x="-6" y="8" width="12" height="8" rx="2" fill="#0f1725"/><circle cx="0" cy="13" r="2.6" fill="#2dd4bf"/>
+          </g>
+          <g transform="translate(118 290)"><ellipse cx="0" cy="14" rx="9" ry="3" fill="#000" opacity=".35"/><rect x="-5" y="-14" width="10" height="26" rx="5" fill="#e9b872"/><circle cx="0" cy="-20" r="5.5" fill="#8d5b3e"/></g>
+          <text x="20" y="28" fill="#8fa6c4" font-size="13" font-family="IBM Plex Sans, sans-serif">Concept illustration, not a photograph</text>
+        </svg>
+        <figcaption id="herocap">Concept illustration. A prototype photograph appears here when <code>assets/prototype.jpg</code> is added.</figcaption>
+      </figure>
+    </div>
+    <ul class="strip blk" id="strip" aria-label="Verified engineering results"></ul>
+  </div>
+</section>
+
+<!-- ============================================================ MISSION CONTROL -->
+<section id="mission" class="sec" data-title="Synthetic mission simulation">
+  <div class="wrap">
+    <div class="sechead blk">
+      <h2>Mission control</h2>
+      <p>The mission manager’s stages, run live on a synthetic copy of the arena. Click the map to drop a virtual mock mine or remove one, send gestures, or press the kill switch. Planning uses the project’s verified A* planner.</p>
+    </div>
+    <div class="dash blk" id="dash">
+      <div class="dbar">
+        <span class="simtag" title="Nothing here is a real flight">Simulation</span>
+        <div class="kv"><span>Stage</span><b id="d-stage">PREFLIGHT</b></div>
+        <div class="kv"><span>Sim time</span><b id="d-time" class="mono">0 s</b></div>
+        <div class="kv"><span>Status</span><b id="d-run">Running</b></div>
+        <span class="grow"></span>
+        <div class="ctl">
+          <button id="play" class="btn sm accent">Pause</button>
+          <button id="reset" class="btn sm" title="Restart this field">Reset</button>
+          <button id="new" class="btn sm" title="A new random field">New field</button>
+          <button id="skip" class="btn sm" title="Jump to the next stage">Skip ahead</button>
+          <label class="sel">Speed <select id="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+          <div class="seg" role="group" aria-label="View"><button id="v2" aria-pressed="true">2D</button><button id="v3" aria-pressed="false">3D</button></div>
+          <button id="tour" class="btn sm accent2">Guided tour</button>
+          <button id="fs" class="btn sm" aria-label="Full screen" title="Full screen">Full screen</button>
+        </div>
+      </div>
+
+      <div class="dmain">
+        <div class="vp" id="stage">
+          <canvas id="arena" aria-label="Top-down map of the synthetic 40 by 10 metre arena. Click to drop or remove a virtual mock mine."></canvas>
+          <div class="camctl" id="camctl" hidden role="group" aria-label="3D camera">
+            <button data-cam="overview">Overview</button><button data-cam="follow" aria-pressed="true">Follow</button><button data-cam="chase">Chase</button>
+            <label><input type="checkbox" id="lite"> Lite</label>
+          </div>
+          <span id="v3note" class="v3note" hidden></span>
+          <div id="tourcard" class="tourcard" hidden role="dialog" aria-live="polite" aria-labelledby="tour-h">
+            <span id="tour-n" class="tn">Guided tour</span>
+            <h3 id="tour-h"></h3>
+            <p id="tour-p"></p>
+            <div class="row"><button id="tour-go" class="btn sm accent">Continue</button><button id="tour-x" class="btn sm">End tour</button></div>
+          </div>
+        </div>
+        <aside class="side" aria-label="Mission state and telemetry">
+          <div class="instr" id="instr-box">
+            <span class="k">The person is told</span>
+            <strong id="instr">WAIT</strong>
+            <span id="instr-msg">Stay on the start pad</span>
+          </div>
+          <ol id="steps" class="steps" aria-label="Mission stages"></ol>
+          <div class="tele" id="tele"></div>
+        </aside>
+      </div>
+
+      <ul class="legend" id="legend" aria-label="Map legend"></ul>
+
+      <div class="dbottom">
+        <div class="panel" id="log-panel">
+          <div class="ph"><h3>Event timeline</h3><label class="chk"><input type="checkbox" id="autoscroll" checked> Auto-scroll</label></div>
+          <ol id="log" class="log" aria-live="off"></ol>
+        </div>
+        <div class="panel" id="cam-panel">
+          <div class="ph"><h3>Drone camera</h3><span class="tag sim">simulated</span></div>
+          <canvas id="cam" aria-label="What the simulated downward camera sees, with detection boxes"></canvas>
+          <span id="cam-note" class="small">Camera idle</span>
+        </div>
+        <div class="panel" id="gest-panel">
+          <div class="ph"><h3>Commands</h3><span class="tag sim">simulated gestures</span></div>
+          <div class="gbtns">
+            <button class="btn sm" data-g="LOCK">Lock</button>
+            <button class="btn sm" data-g="PAUSE">Pause</button>
+            <button class="btn sm" data-g="FORWARD">Forward</button>
+            <button class="btn sm" data-g="SCAN_LEFT">Scan left</button>
+            <button class="btn sm" data-g="SCAN_RIGHT">Scan right</button>
+            <button class="btn sm" data-g="UNLOCK">Unlock</button>
+          </div>
+          <button id="kill" class="btn kill">Kill switch</button>
+          <p class="small">Only the locked person’s gestures count, and only while guiding.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ PATH LAB -->
+<section id="lab" class="sec" data-title="Interactive algorithm demonstration">
+  <div class="wrap">
+    <div class="sechead blk">
+      <h2>Path lab</h2>
+      <p>The planner behind the mission, on its own. Every virtual mock mine blocks a circle; A* searches a 0.2 m grid from the start to any cell of the finish strip, preferring cells far from mines, then straightens the route as long as every straight piece keeps its distance.</p>
+    </div>
+    <div class="labgrid blk">
+      <div class="labctl panel">
+        <label class="lf" for="lab-ex">Example</label>
+        <select id="lab-ex" class="in">
+          <option value="random">Random field (seeded)</option>
+          <option value="open">Open field</option>
+          <option value="gap">Narrow gap</option>
+          <option value="wall">Wall: no route</option>
+          <option value="empty">Empty arena</option>
+        </select>
+        <div class="row2" id="lab-rand">
+          <label class="lf" for="lab-seed">Seed <input id="lab-seed" class="in num" type="number" min="1" max="9999" value="3"></label>
+          <label class="lf" for="lab-n">Mock mines <output id="lab-n-o">20</output></label>
+          <input id="lab-n" type="range" min="0" max="45" value="20">
+        </div>
+        <label class="lf" for="lab-c">Clearance <output id="lab-c-o">1.0 m</output></label>
+        <input id="lab-c" type="range" min="0.4" max="1.6" step="0.1" value="1">
+        <p class="help">How close a route may come to a mock mine’s centre. The competition rule is 1.0 m. Larger values block more cells and can close gaps.</p>
+        <fieldset class="fs">
+          <legend>Search</legend>
+          <label class="chk"><input type="radio" name="lab-alg" value="astar" checked> A* (guided toward the finish)</label>
+          <label class="chk"><input type="radio" name="lab-alg" value="dijkstra"> Dijkstra (no guidance)</label>
+        </fieldset>
+        <fieldset class="fs">
+          <legend>Layers</legend>
+          <label class="chk"><input id="lab-b" type="checkbox" checked> Blocked cells</label>
+          <label class="chk"><input id="lab-s" type="checkbox" checked> Cells searched</label>
+          <label class="chk"><input id="lab-r" type="checkbox" checked> Raw grid route</label>
+          <label class="chk"><input id="lab-p" type="checkbox" checked> Simplified route</label>
+        </fieldset>
+        <div class="row"><button id="lab-new" class="btn sm accent">New random field</button><button id="lab-reset" class="btn sm">Reset</button></div>
+        <p class="help">Click the arena to add or remove a mock mine; click the start strip to move the start.</p>
+      </div>
+      <div class="labmain">
+        <div class="labstage"><canvas id="labc" aria-label="Path planner playground"></canvas><span id="lab-msg" class="labmsg" hidden></span></div>
+        <ul class="legend sm" id="lab-legend"></ul>
+        <div class="cmp">
+          <div class="panel"><h3>Raw grid route</h3><dl class="mets" id="m-raw"></dl><p class="help">Cell to cell, the way A* found it: safe but zig-zagging.</p></div>
+          <div class="panel"><h3>Simplified route</h3><dl class="mets" id="m-smooth"></dl><p class="help">The fewest straight pieces that still keep the clearance: what the person walks.</p></div>
+          <div class="panel"><h3>Why A*</h3><div id="m-why"></div><p class="help">Both find a route of the same cost; A* searches fewer cells because it is pulled toward the finish.</p></div>
+        </div>
+      </div>
+    </div>
+    <p class="fine blk">Synthetic environment. <span id="parity"></span></p>
+  </div>
+</section>
+
+<!-- ============================================================ GESTURE LAB -->
+<section id="gestures" class="sec" data-title="Gesture interface">
+  <div class="wrap">
+    <div class="sechead blk">
+      <h2>Gesture lab</h2>
+      <p>A pose model finds 17 body keypoints for each person in view. Crossing the arms on the chest locks the drone onto that person; after that only their gestures count. Each gesture must be held, so a passing wave does nothing. The buttons send the command to the simulation: they are not live gesture recognition.</p>
+    </div>
+    <div class="gcards blk" id="gcards"></div>
+    <div class="slot blk" data-slot="gesture-trials"></div>
+  </div>
+</section>
+
+<!-- ============================================================ ARCHITECTURE -->
+<section id="architecture" class="sec" data-title="System architecture">
+  <div class="wrap">
+    <div class="sechead blk">
+      <h2>System architecture</h2>
+      <p>How a camera frame becomes a walking instruction. Select a component to see what it does, its source files, what goes in and out, its tests, and how far it has been validated.</p>
+    </div>
+    <div class="archgrid blk">
+      <div class="archmap panel">
+        <svg id="arch" viewBox="0 40 1030 390" role="group" aria-label="Architecture diagram"></svg>
+        <ol id="archlist" class="archlist"></ol>
+      </div>
+      <div class="archinfo panel" id="archinfo" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ EVIDENCE -->
+<section id="evidence" class="sec" data-title="Evidence">
+  <div class="wrap">
+    <div class="sechead blk">
+      <h2>Evidence centre</h2>
+      <p>Only recorded project data. Every item carries one of five labels, and evidence we have not collected yet is shown as an empty, labelled slot rather than left out.</p>
+    </div>
+    <ul class="cats blk" id="cats"></ul>
+
+    <div class="evblock blk" id="ev-hw" data-title="Real Raspberry Pi evidence">
+      <h3>Raspberry Pi 5: person tracking speed and heat</h3>
+      <p class="help" id="pi-setup"></p>
+      <div class="charts">
+        <div class="panel"><div id="ch-fps" class="chart"></div></div>
+        <div class="panel"><div id="ch-temp" class="chart"></div></div>
+      </div>
+      <div class="scroll"><table class="tbl" id="pi-table"></table></div>
+      <p class="fine" id="pi-caveat"></p>
+      <div class="slot" data-slot="pi-video"></div>
+    </div>
+
+    <div class="evblock blk" id="ev-syn">
+      <h3>Mapping virtual mock mines from a moving camera</h3>
+      <p class="help" id="syn-intro"></p>
+      <div class="gallery" id="syn-gallery"></div>
+      <dl class="mets wide" id="syn-mets"></dl>
+      <ul class="fine list" id="syn-earlier"></ul>
+      <div class="slot" data-slot="real-map"></div>
+    </div>
+
+    <div class="evblock blk" id="ev-tests">
+      <h3>Automated tests and simulation checks</h3>
+      <div class="charts">
+        <div class="panel"><div id="ch-tests" class="chart"></div></div>
+        <div class="panel"><div id="ch-sims" class="chart"></div></div>
+      </div>
+    </div>
+
+    <div class="evblock blk" id="ev-status" data-title="Software validation and limitations">
+      <h3>Validation status and limitations</h3>
+      <div class="scroll"><table class="tbl stack" id="matrix"></table></div>
+      <h4>Known limitations</h4>
+      <ul class="lims" id="lims"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ JOURNEY + TEAM -->
+<section id="journey" class="sec" data-title="Project journey">
+  <div class="wrap">
+    <div class="sechead blk">
+      <h2>Project journey</h2>
+      <p>From a competition brief to a software-first platform. The code, the tests and the Pi measurements exist independently of the physical prototype.</p>
+    </div>
+    <ol class="timeline blk" id="timeline"></ol>
+    <div class="slot blk" data-slot="proto"></div>
+  </div>
+</section>
+
+<section id="team" class="sec" data-title="Team">
+  <div class="wrap">
+    <div class="sechead blk"><h2>Team</h2><p>Team YASH and KAIVAL.</p></div>
+    <div class="teamgrid blk" id="teamgrid"></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p><strong>GARUD</strong> · Team YASH and KAIVAL · built for the aerial minefield navigation track of Robofest Gujarat 6.0.</p>
+    <p>A software demonstration with virtual mock objects in a synthetic arena. It is not a validated mine-detection or field-guidance system. Static HTML and JavaScript; works offline. 3D by three.js (MIT).</p>
+  </div>
+</footer>
+
+<div id="pbar" class="pbar" hidden role="toolbar" aria-label="Presentation controls">
+  <span id="p-n" class="mono">1 / 8</span>
+  <b id="p-t"></b>
+  <span class="grow"></span>
+  <button id="p-prev" class="btn sm">Back</button>
+  <button id="p-auto" class="btn sm" aria-pressed="false">Auto-advance</button>
+  <button id="p-next" class="btn sm accent">Next</button>
+  <button id="p-replay" class="btn sm">Replay</button>
+  <button id="p-exit" class="btn sm">Exit</button>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="js/data.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/view3d.js"></script>
+<script src="js/mission.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/pages.js"></script>
+</body>
+</html>
