@@ -8,6 +8,7 @@ const { L, W, MARGIN, PAL, COLN } = D;
 const lc = $('#labc'), lx = lc.getContext('2d');
 const view = { pxm: 25, camX: -MARGIN, w: 0, h: 0, dpr: 1 };
 const lab = { mines: [], start: [0.5, 5], dirty: true, last: null };
+const kc = { x: 20, y: 5, on: false };
 
 // fixed example fields (metres), so every visitor sees the same result
 const EXAMPLES = {
@@ -58,11 +59,16 @@ function run() {
     D.drawCircles(c, lab.mines, clear, pxm);
     lab.mines.forEach((m, k) => D.drawMine(c, { x: m[0], y: m[1], c: COLN[k % 4] }, pxm, 1));
     if (res.ok) {
-      if ($('#lab-r').checked) { c.strokeStyle = '#c7d6ec'; c.lineWidth = 1.6; c.setLineDash([3, 3]); D.polyline(c, res.raw); c.setLineDash([]); }
+      if ($('#lab-r').checked) { c.strokeStyle = '#cfe0d7'; c.lineWidth = 1.6; c.setLineDash([3, 3]); D.polyline(c, res.raw); c.setLineDash([]); }
       if ($('#lab-p').checked) D.drawPath(c, res.points, pxm);
     }
+    if (kc.on) {   // keyboard cursor
+      const x = D.sx(kc.x), y = D.sy(kc.y), r = 0.6 * pxm;
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.setLineDash([4, 3]); c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.moveTo(x - 1.5 * r, y); c.lineTo(x + 1.5 * r, y); c.moveTo(x, y - 1.5 * r); c.lineTo(x, y + 1.5 * r); c.stroke();
+    }
     D.disc(c, D.sx(lab.start[0]), D.sy(lab.start[1]), 0.3 * pxm, '#e9b872');
-    c.strokeStyle = '#04121a'; c.lineWidth = 2; c.beginPath(); c.arc(D.sx(lab.start[0]), D.sy(lab.start[1]), 0.3 * pxm, 0, 2 * Math.PI); c.stroke();
+    c.strokeStyle = '#04140f'; c.lineWidth = 2; c.beginPath(); c.arc(D.sx(lab.start[0]), D.sy(lab.start[1]), 0.3 * pxm, 0, 2 * Math.PI); c.stroke();
   });
   const msg = $('#lab-msg');
   msg.hidden = res.ok;
@@ -85,17 +91,39 @@ function run() {
 
 $('#lab-legend').innerHTML = D.legendHTML([
   ['rgba(239,91,91,0.55)', 'Blocked cell'], [PAL.search, 'Cell searched'], ['circle', 'Clearance circle'],
-  ['#c7d6ec', 'Raw grid route'], [PAL.route, 'Simplified route'], ['#e9b872', 'Start (click the left strip to move it)'],
+  ['#cfe0d7', 'Raw grid route'], [PAL.route, 'Simplified route'], ['#e9b872', 'Start (click the left strip to move it)'],
 ]);
 $('#parity').textContent = 'Planner parity: ' + window.GARUD_DATA.parity + '.';
 
-lc.addEventListener('click', e => {
-  const r = lc.getBoundingClientRect(), x = (e.clientX - r.left) / view.pxm + view.camX, y = W + MARGIN - (e.clientY - r.top) / view.pxm;
-  if (x < 0 || x > L || y < 0 || y > W) return;
-  if (x <= 1) { lab.start = [x, y]; lab.dirty = true; return; }
-  const k = lab.mines.findIndex(m => Math.hypot(m[0] - x, m[1] - y) < 0.6);
-  if (k >= 0) lab.mines.splice(k, 1); else if (x < 39) lab.mines.push([x, y]);
+// one edit at (x, y) metres: on the start strip move the start, else remove the mine within 0.6 m or add one
+function editAt(x, y) {
+  if (x < 0 || x > L || y < 0 || y > W) return '';
   lab.dirty = true;
+  if (x <= 1) { lab.start = [x, y]; return `Start moved to ${x.toFixed(1)}, ${y.toFixed(1)} metres`; }
+  const k = lab.mines.findIndex(m => Math.hypot(m[0] - x, m[1] - y) < 0.6);
+  if (k >= 0) { lab.mines.splice(k, 1); return `Mock mine removed at ${x.toFixed(1)}, ${y.toFixed(1)} metres`; }
+  if (x < 39) { lab.mines.push([x, y]); return `Mock mine added at ${x.toFixed(1)}, ${y.toFixed(1)} metres`; }
+  return 'Mock mines go on the course, not on the finish strip';
+}
+lc.addEventListener('click', e => {
+  const r = lc.getBoundingClientRect();
+  editAt((e.clientX - r.left) / view.pxm + view.camX, W + MARGIN - (e.clientY - r.top) / view.pxm);
+});
+// keyboard: arrow keys move a cursor (Shift = 2 m), Enter or Space edits at the cursor
+const live = $('#lab-live');
+const report = t => { live.textContent = t; };
+lc.addEventListener('focus', () => { if (!lc.matches(':focus-visible')) return; kc.on = true; lab.dirty = true; report(`Cursor at ${kc.x.toFixed(1)}, ${kc.y.toFixed(1)} metres`); });
+lc.addEventListener('blur', () => { kc.on = false; lab.dirty = true; });
+lc.addEventListener('keydown', e => {
+  const st = e.shiftKey ? 2 : 0.5, k = e.key;
+  kc.on = true;
+  if (k === 'ArrowLeft') kc.x -= st; else if (k === 'ArrowRight') kc.x += st;
+  else if (k === 'ArrowUp') kc.y += st; else if (k === 'ArrowDown') kc.y -= st;
+  else if (k === 'Enter' || k === ' ') { e.preventDefault(); const t = editAt(kc.x, kc.y); report(t || 'Outside the field'); run(); report(t + (lab.last && !lab.last.a.ok ? '. No safe route now.' : '')); return; }
+  else return;
+  e.preventDefault();
+  kc.x = Math.round(Math.min(L, Math.max(0, kc.x)) * 10) / 10; kc.y = Math.round(Math.min(W, Math.max(0, kc.y)) * 10) / 10;
+  lab.dirty = true; report(`Cursor at ${kc.x.toFixed(1)}, ${kc.y.toFixed(1)} metres`);
 });
 $('#lab-ex').addEventListener('change', load);
 $('#lab-seed').addEventListener('change', load);
@@ -109,5 +137,5 @@ const ro = new ResizeObserver(() => { size(); run(); });
 ro.observe(lc.parentElement);
 load(); size(); run();
 (function tick() { run(); requestAnimationFrame(tick); })();
-window.GarudLab = { get last() { return lab.last; }, load, run: () => { lab.dirty = true; run(); } };
+window.GarudLab = { get last() { return lab.last; }, get mines() { return lab.mines; }, get start() { return lab.start; }, cursor: kc, editAt, load, run: () => { lab.dirty = true; run(); } };
 }

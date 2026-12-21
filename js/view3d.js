@@ -16,14 +16,14 @@ window.GarudView3D = function (host, api) {
   host.insertBefore(renderer.domElement, host.querySelector('.camctl'));
 
   const scene = new T.Scene();
-  scene.background = new T.Color('#0b1220');
-  scene.fog = new T.Fog('#0b1220', 40, 90);
+  scene.background = new T.Color('#0a1311');
+  scene.fog = new T.Fog('#0a1311', 40, 90);
   const cam = new T.PerspectiveCamera(42, 2, 0.1, 220);
   cam.position.set(-26, 8, 9);
   const ctl = T.OrbitControls ? new T.OrbitControls(cam, renderer.domElement) : null;
   if (ctl) { ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.maxPolarAngle = Math.PI * 0.48; ctl.minDistance = 3; ctl.maxDistance = 60; ctl.target.set(-17, 0, 0); }
 
-  scene.add(new T.HemisphereLight('#dbe7ff', '#0b1220', 0.62));
+  scene.add(new T.HemisphereLight('#dbe7ff', '#0a1311', 0.62));
   const sun = new T.DirectionalLight('#fff4e0', 0.6);
   sun.position.set(-10, 24, 12); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -38,28 +38,28 @@ window.GarudView3D = function (host, api) {
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const ground = new T.Mesh(new T.PlaneGeometry(L + 2 * M, W + 2 * M), new T.MeshLambertMaterial({ map: tex }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const base = new T.Mesh(new T.BoxGeometry(L + 2 * M, 0.5, W + 2 * M), new T.MeshLambertMaterial({ color: '#0e1729' }));
+  const base = new T.Mesh(new T.BoxGeometry(L + 2 * M, 0.5, W + 2 * M), new T.MeshLambertMaterial({ color: '#0d1916' }));
   base.position.y = -0.26; scene.add(base);
 
   // text sprites (labels, signs)
   function textSprite(text, o = {}) {
     const c = document.createElement('canvas'), fs = o.size || 44, pad = 16;
-    const g = c.getContext('2d'); g.font = `700 ${fs}px "IBM Plex Sans", sans-serif`;
+    const g = c.getContext('2d'); g.font = `700 ${fs}px ${api.FONT}`;
     c.width = Math.ceil(g.measureText(text).width + pad * 2); c.height = fs + pad * 1.4;
-    g.font = `700 ${fs}px "IBM Plex Sans", sans-serif`;
+    g.font = `700 ${fs}px ${api.FONT}`;
     if (o.bg) { g.fillStyle = o.bg; g.beginPath(); g.roundRect ? g.roundRect(0, 0, c.width, c.height, 14) : g.rect(0, 0, c.width, c.height); g.fill(); }
-    g.fillStyle = o.color || '#e6edf7'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, c.width / 2, c.height / 2 + 2);
+    g.fillStyle = o.color || '#e4eee9'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, c.width / 2, c.height / 2 + 2);
     const t = new T.CanvasTexture(c), s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: o.depthTest ?? true, transparent: true }));
     const hgt = o.h || 0.6; s.scale.set(hgt * c.width / c.height, hgt, 1); return s;
   }
   // start and finish: raised pads, posts and signs
-  const padM = new T.MeshStandardMaterial({ color: '#1d3150', roughness: 0.8 });
+  const padM = new T.MeshStandardMaterial({ color: '#1c3a30', roughness: 0.8 });
   for (const [x, label] of [[0.5, 'START'], [39.5, 'FINISH']]) {
     const pad = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 0.04, 40), padM); pad.position.copy(P3(x, 5, 0.02)); pad.receiveShadow = true; scene.add(pad);
-    const post = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.6, 8), new T.MeshStandardMaterial({ color: '#8fa6c4' })); post.position.copy(P3(x, 9.6, 0.8)); scene.add(post);
-    const sign = textSprite(label, { bg: '#2dd4bf', color: '#04201d', h: 0.55 }); sign.position.copy(P3(x, 9.6, 1.85)); scene.add(sign);
+    const post = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.6, 8), new T.MeshStandardMaterial({ color: '#9fbcb0' })); post.position.copy(P3(x, 9.6, 0.8)); scene.add(post);
+    const sign = textSprite(label, { bg: '#3ccf9a', color: '#00352d', h: 0.55 }); sign.position.copy(P3(x, 9.6, 1.85)); scene.add(sign);
   }
-  for (let x = 0; x <= L; x += 5) { const s = textSprite(`${x} m`, { color: '#8fa6c4', h: 0.42, size: 36 }); s.position.copy(P3(x, -0.75, 0.05)); scene.add(s); }
+  for (let x = 0; x <= L; x += 5) { const s = textSprite(`${x} m`, { color: '#9fbcb0', h: 0.42, size: 36 }); s.position.copy(P3(x, -0.75, 0.05)); scene.add(s); }
 
   // virtual mock mines
   const mineGeo = new T.CylinderGeometry(0.2, 0.24, 0.14, 28);
@@ -74,55 +74,20 @@ window.GarudView3D = function (host, api) {
     return o;
   }
 
-  // drone: body shell, arms, motors, two-blade props in guards, skids, camera gimbal, lights
-  const light = new T.MeshStandardMaterial({ color: '#d7e0ec', roughness: 0.45, metalness: 0.2 });
-  const dark = new T.MeshStandardMaterial({ color: '#1b2536', roughness: 0.6 });
-  const drone = new T.Group();
-  const shell = new T.Mesh(new T.BoxGeometry(0.44, 0.1, 0.3), light); shell.castShadow = true; drone.add(shell);
-  const dome = new T.Mesh(new T.SphereGeometry(0.15, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), light); dome.scale.set(1.3, 0.55, 0.95); dome.position.y = 0.05; drone.add(dome);
-  for (const a of [Math.PI / 4, -Math.PI / 4]) { const arm = new T.Mesh(new T.BoxGeometry(0.96, 0.035, 0.05), dark); arm.rotation.y = a; arm.castShadow = true; drone.add(arm); }
-  const props = [];
-  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    const px = sx * 0.34, pz = sz * 0.34;
-    const motor = new T.Mesh(new T.CylinderGeometry(0.045, 0.05, 0.07, 14), dark); motor.position.set(px, 0.03, pz); drone.add(motor);
-    const guard = new T.Mesh(new T.TorusGeometry(0.21, 0.012, 6, 36), dark); guard.rotation.x = Math.PI / 2; guard.position.set(px, 0.07, pz); drone.add(guard);
-    const blur = new T.Mesh(new T.CircleGeometry(0.2, 32), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.14, side: T.DoubleSide, depthWrite: false }));
-    blur.rotation.x = -Math.PI / 2; blur.position.set(px, 0.075, pz); drone.add(blur);
-    const prop = new T.Mesh(new T.BoxGeometry(0.38, 0.006, 0.03), light); prop.position.set(px, 0.075, pz); prop.userData.dir = sx * sz; drone.add(prop); props.push(prop);
-  }
-  for (const s of [1, -1]) {   // landing skids
-    const skid = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.42, 8), dark); skid.rotation.z = Math.PI / 2; skid.position.set(0, -0.14, s * 0.12); drone.add(skid);
-    for (const lx of [0.12, -0.12]) { const leg = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 0.12, 6), dark); leg.position.set(lx, -0.09, s * 0.12); drone.add(leg); }
-  }
-  const gimbal = new T.Mesh(new T.BoxGeometry(0.08, 0.06, 0.08), dark); gimbal.position.set(0.17, -0.07, 0); drone.add(gimbal);
-  const lens = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.02, 14), new T.MeshBasicMaterial({ color: '#2dd4bf' })); lens.position.set(0.17, -0.105, 0); drone.add(lens);
-  const ledF = new T.Mesh(new T.SphereGeometry(0.025, 10, 8), new T.MeshBasicMaterial({ color: '#2dd4bf' })); ledF.position.set(0.23, 0.02, 0); drone.add(ledF);
-  const ledB = new T.Mesh(new T.SphereGeometry(0.025, 10, 8), new T.MeshBasicMaterial({ color: '#ef5b5b' })); ledB.position.set(-0.23, 0.02, 0); drone.add(ledB);
+  // drone: the shared concept model (js/drone-model.js)
+  const DM = window.GarudDroneModel(T), drone = DM.group, props = DM.props, lens = DM.lens;
   scene.add(drone);
 
   // camera field of view: edges from the lens to the footprint corners, outline and a pale fill
   const coneGeo = new T.BufferGeometry(); coneGeo.setAttribute('position', new T.Float32BufferAttribute(new Array(16 * 3).fill(0), 3));
-  const cone = new T.LineSegments(coneGeo, new T.LineBasicMaterial({ color: '#99f6e4', transparent: true, opacity: 0.7 }));
+  const cone = new T.LineSegments(coneGeo, new T.LineBasicMaterial({ color: '#c8f2dc', transparent: true, opacity: 0.7 }));
   scene.add(cone);
-  const fill = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#2dd4bf', transparent: true, opacity: 0.09, depthWrite: false }));
+  const fill = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: '#3ccf9a', transparent: true, opacity: 0.09, depthWrite: false }));
   fill.rotation.x = -Math.PI / 2; const fillG = new T.Group(); fillG.add(fill); scene.add(fillG);
 
   // person
-  const person = new T.Group();
-  const coat = new T.MeshStandardMaterial({ color: '#e9b872', roughness: 0.7 });
-  const skin = new T.MeshStandardMaterial({ color: '#8d5b3e', roughness: 0.8 });
-  const legM = new T.MeshStandardMaterial({ color: '#2a3550', roughness: 0.8 });
-  const torso = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 0.62, 16), coat); torso.position.y = 1.08; torso.castShadow = true; person.add(torso);
-  const head = new T.Mesh(new T.SphereGeometry(0.14, 20, 16), skin); head.position.y = 1.56; head.castShadow = true; person.add(head);
-  const legs = [], arms = [];
-  for (const s of [1, -1]) {
-    const hip = new T.Group(); hip.position.set(0, 0.78, s * 0.09); person.add(hip);
-    const leg = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.76, 10), legM); leg.position.y = -0.38; leg.castShadow = true; hip.add(leg); legs.push(hip);
-    const sh = new T.Group(); sh.position.set(0, 1.34, s * 0.23); person.add(sh);
-    const arm = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.58, 10), coat); arm.position.y = -0.29; arm.castShadow = true; sh.add(arm);
-    sh.userData.side = s; arms.push(sh);
-  }
-  const ring = new T.Mesh(new T.TorusGeometry(0.5, 0.03, 8, 40), new T.MeshBasicMaterial({ color: '#2dd4bf' }));
+  const PM = window.GarudPersonModel(T), person = PM.group, legs = PM.legs, arms = PM.arms;   // shared with the hero
+  const ring = new T.Mesh(new T.TorusGeometry(0.5, 0.03, 8, 40), new T.MeshBasicMaterial({ color: '#3ccf9a' }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; person.add(ring);
   scene.add(person);
 
@@ -136,7 +101,7 @@ window.GarudView3D = function (host, api) {
     if (word === lastWord) return; lastWord = word;
     const c = lc.getContext('2d'); c.clearRect(0, 0, 256, 96);
     c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(8, 8, 240, 80, 18) : c.rect(8, 8, 240, 80); c.fill();
-    c.fillStyle = '#04121a'; c.font = '700 46px "IBM Plex Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#04140f'; c.font = `700 46px ${api.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(word, 128, 50); ltex.needsUpdate = true;
   }
 
@@ -156,11 +121,13 @@ window.GarudView3D = function (host, api) {
   // camera presets with smooth transitions; any drag switches to free orbit
   let camMode = 'follow', lite = false;
   const goalPos = new T.Vector3(), goalTgt = new T.Vector3(), tmp = new T.Vector3();
-  if (ctl) ctl.addEventListener('start', () => { if (camMode !== 'free' && camMode !== 'follow') { camMode = 'free'; api.onCam?.('free'); } });
+  if (ctl) ctl.addEventListener('start', () => { if (!['free', 'follow'].includes(camMode)) { camMode = 'free'; api.onCam?.('free'); } });
   function camGoal(S) {
     const d = S.drone, busy = S.person && !['SURVEY', 'TAKEOFF', 'PREFLIGHT'].includes(S.state);
     const fx = busy ? (d.x + S.person.x) / 2 : d.x, fy = busy ? (d.y + S.person.y) / 2 : d.y;
     if (camMode === 'overview') { goalTgt.set(0, 0, 0.5); goalPos.set(0, 21, 19); return true; }
+    if (camMode === 'overhead') { goalTgt.set(0, 0, 0); goalPos.set(0, Math.max(26, 24 / Math.min(2.6, cam.aspect) * 2.4), 0.01); return true; }
+    if (camMode === 'fpv') return 'fpv';
     if (camMode === 'chase') {
       const hx = Math.cos(d.yaw), hy = Math.sin(d.yaw);
       goalTgt.copy(P3(d.x + hx * 4, d.y + hy * 4, 0.6)); goalPos.copy(P3(d.x - hx * 5.5, d.y - hy * 5.5, d.z + 3.2)); return true;
@@ -216,6 +183,14 @@ window.GarudView3D = function (host, api) {
     }
 
     const goal = camGoal(S);
+    drone.visible = goal !== 'fpv';
+    if (ctl) ctl.enabled = goal !== 'fpv';
+    if (goal === 'fpv') {   // first person: from the camera on the nose, looking ahead and down
+      const hx = Math.cos(d.yaw), hy = Math.sin(d.yaw), z = Math.max(0.5, d.z + 0.05);
+      cam.position.copy(P3(d.x + hx * 0.25, d.y + hy * 0.25, z));
+      cam.lookAt(P3(d.x + hx * 3.5, d.y + hy * 3.5, 0));
+      renderer.render(scene, cam); return;
+    }
     if (goal === true) {
       cam.position.lerp(goalPos, 0.06); if (ctl) ctl.target.lerp(goalTgt, 0.08);
     } else if (goal === 'target' && ctl) {

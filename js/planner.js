@@ -125,12 +125,13 @@
     const h = opts.heuristic === false ? () => 0 : (i) => Math.max(0, exitX - (i + 0.5) * c);
     const N = g.nx * g.ny, gs = new Float64Array(N).fill(Infinity), par = new Int32Array(N).fill(-1);
     const closed = new Uint8Array(N), open = new Heap();
+    const order = opts.order ? new Int32Array(N) : null;   // opts.order: keep the expansion order (for animation only)
     const sk = g.id(s[0], s[1]); gs[sk] = 0; open.push([h(s[0]), 0, s[0], s[1]]);
     let goal = -1, expanded = 0;
     while (open.size) {
       const [, gc, ci, cj] = open.pop(), ck = g.id(ci, cj);
       if (closed[ck]) continue;
-      closed[ck] = 1; expanded++;
+      closed[ck] = 1; if (order) order[expanded] = ck; expanded++;
       if (g.isExit(ci)) { goal = ck; break; }
       for (const [di, dj, st] of MOVES) {
         const ni = ci + di, nj = cj + dj;
@@ -142,13 +143,14 @@
         if (ng < gs[nk]) { gs[nk] = ng; par[nk] = ck; open.push([ng + h(ni), ng, ni, nj]); }
       }
     }
-    if (goal < 0) return done({ ok: false, reason: 'NO SAFE PATH: mines close off every route to the exit', points: [], expanded, closed });
+    const ord = order ? order.subarray(0, expanded) : undefined;
+    if (goal < 0) return done({ ok: false, reason: 'NO SAFE PATH: mines close off every route to the exit', points: [], expanded, closed, order: ord });
     const cells = [];
     for (let k = goal; k >= 0; k = par[k]) cells.push(k);
     cells.reverse();
     const raw = cells.map(k => g.toM(Math.floor(k / g.ny), k % g.ny));
     const points = smooth(g, raw);
-    return done({ ok: true, reason: 'ok', points, raw, length: pathLength(points), minClear: g.pathMinClear(points), expanded, closed });
+    return done({ ok: true, reason: 'ok', points, raw, length: pathLength(points), minClear: g.pathMinClear(points), expanded, closed, order: ord });
   }
 
   function pathLength(p) { let s = 0; for (let k = 1; k < p.length; k++) s += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); return s; }
